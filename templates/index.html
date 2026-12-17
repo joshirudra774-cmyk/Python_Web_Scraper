@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Medical Pricing Intelligence Dashboard</title>
+
+    <!-- Favicon fix -->
+    <link rel="icon" href="data:,">
+
+    <!-- Main stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- =====================================
+         HEADER
+    ====================================== -->
+
+        <header class="header">
+            <div>
+                <p class="eyebrow">HEALTHCARE PRICE TRANSPARENCY</p>
+
+                <h1>Medical Pricing Intelligence</h1>
+
+                <p>
+                    Monitor, compare and analyze publicly available
+                    medical imaging prices across the United States.
+                </p>
+            </div>
+
+            <div class="system-status">
+                <span class="status-dot"></span>
+                <span id="systemStatus">Checking system...</span>
+            </div>
+        </header>
+
+
+        <!-- =====================================
+         MAIN NAVIGATION
+         SCRAPER FIRST, OVERVIEW SECOND
+    ====================================== -->
+
+        <nav class="dashboard-nav">
+
+            <a href="#scraper" class="nav-link active">
+                Scraper
+            </a>
+
+            <a href="#overview" class="nav-link">
+                Overview
+            </a>
+
+            <a href="#comparison" class="nav-link">
+                Price Comparison
+            </a>
+
+            <a href="#locations" class="nav-link">
+                Locations
+            </a>
+
+            <a href="#history" class="nav-link">
+                Price History
+            </a>
+
+            <a href="#analytics" class="nav-link">
+                Analytics
+            </a>
+
+            <a href="#quality" class="nav-link">
+                Data Quality
+            </a>
+
+        </nav>
+
+
+        <!-- =====================================
+         1. SCRAPER SECTION
+         FIRST SECTION ON PAGE
+    ====================================== -->
+
+        <section id="scraper" class="dashboard-section">
+
+            <div class="section-heading">
+                <p class="eyebrow">DATA COLLECTION</p>
+
+                <h2>Medical Pricing Scraper</h2>
+
+                <p>
+                    Enter imaging center website URLs or upload
+                    CSV and Excel files containing multiple URLs.
+                </p>
+            </div>
+
+
+            <div class="card input-section">
+
+                <h3>Enter Website URLs</h3>
+
+                <label for="websiteUrls">
+                    Website URLs
+                </label>
+
+                <textarea id="websiteUrls"
+                    placeholder="https://example-imaging-center.com/pricing&#10;https://another-imaging-center.com/self-pay-prices/"></textarea>
+
+                <p class="help-text">
+                    Enter one website URL per line.
+                    Maximum 50 websites per scraping run.
+                </p>
+
+
+                <!-- FILE UPLOAD -->
+
+                <div class="upload-section">
+
+                    <h3>Upload URL Files</h3>
+
+                    <p class="help-text">
+                        Upload CSV, XLSX or XLSM files.
+                        You can select up to 10 files.
+                    </p>
+
+                    <input type="file" id="urlFile" accept=".csv,.xlsx,.xlsm" multiple>
+
+                    <div class="upload-actions">
+
+                        <button type="button" id="addFilesBtn">
+                            + Add More Files
+                        </button>
+
+                    </div>
+
+                    <div id="fileInfo">
+                        No files selected.
+                    </div>
+
+                    <div id="selectedFilesList"></div>
+
+                </div>
+
+
+                <!-- ACTION BUTTONS -->
+
+                <div class="action-buttons">
+
+                    <button type="button" id="scrapeBtn">
+                        Start Scraping
+                    </button>
+
+                    <button type="button" id="downloadBtn" disabled>
+                        Download Combined Excel
+                    </button>
+
+                </div>
+
+                <div id="message"></div>
+
+            </div>
+
+
+            <!-- SCRAPING RESULTS -->
+
+            <div id="results" class="results-section" hidden>
+
+                <h3>Scraping Results</h3>
+
+                <div id="websiteSummary"></div>
+
+
+                <!-- FAILED WEBSITES -->
+
+                <div id="failedWebsitesSection" class="card" hidden>
+
+                    <h3>Failed Websites</h3>
+
+                    <div id="failedResults"></div>
+
+                </div>
+
+
+                <!-- WEBSITES WITH NO PRICING -->
+
+                <div id="noPricingSection" class="card" hidden>
+
+                    <h3>No Pricing Data Found</h3>
+
+                    <div id="noPricingResults"></div>
+
+                </div>
+
+
+                <!-- SEARCH AND FILTERS -->
+
+                <div class="card dashboard-filters">
+
+                    <h3>Search and Filter Pricing Records</h3>
+
+                    <div class="filter-grid">
+
+                        <div class="filter-group">
+
+                            <label for="dashboardSearch">
+                                Search Records
+                            </label>
+
+                            <input type="search" id="dashboardSearch" placeholder="Search service or website...">
+
+                        </div>
+
+
+                        <div class="filter-group">
+
+                            <label for="modalityFilter">
+                                Modality
+                            </label>
+
+                            <select id="modalityFilter">
+                                <option value="">All Modalities</option>
+                                <option value="MRI">MRI</option>
+                                <option value="CT">CT</option>
+                                <option value="X-Ray">X-Ray</option>
+                                <option value="Ultrasound">Ultrasound</option>
+                                <option value="PET">PET</option>
+                                <option value="Mammography">Mammography</option>
+                                <option value="DEXA">DEXA</option>
+                            </select>
+
+                        </div>
+
+
+                        <div class="filter-group">
+
+                            <label for="contrastFilter">
+                                Contrast
+                            </label>
+
+                            <select id="contrastFilter">
+                                <option value="">All Types</option>
+                                <option value="With Contrast">With Contrast</option>
+                                <option value="Without Contrast">Without Contrast</option>
+                                <option value="With and Without Contrast">
+                                    With and Without Contrast
+                                </option>
+                            </select>
+
+                        </div>
+
+
+                        <div class="filter-group">
+
+                            <label for="websiteFilter">
+                                Imaging Center
+                            </label>
+
+                            <select id="websiteFilter">
+                                <option value="">All Websites</option>
+                            </select>
+
+                        </div>
+
+
+                        <div class="filter-group">
+
+                            <label for="priceSort">
+                                Sort By Price
+                            </label>
+
+                            <select id="priceSort">
+                                <option value="">Default Order</option>
+                                <option value="low-high">Lowest to Highest</option>
+                                <option value="high-low">Highest to Lowest</option>
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- INDIVIDUAL WEBSITE RESULTS -->
+
+                <div class="website-results-section">
+
+                    <h3>Website-wise Pricing Results</h3>
+
+                    <div id="separateResults">
+
+                        <div class="card">
+                            Pricing results will appear here after scraping.
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+         2. OVERVIEW SECTION
+    ====================================== -->
+
+        <section id="overview" class="dashboard-section">
+
+            <div class="section-heading">
+
+                <p class="eyebrow">PERFORMANCE OVERVIEW</p>
+
+                <h2>Dashboard Overview</h2>
+
+                <p>
+                    Summary of saved scraping and pricing information.
+                </p>
+
+            </div>
+
+
+            <div class="summary-grid">
+
+                <div class="summary-card">
+                    <h3>Imaging Centers</h3>
+                    <p id="overviewCenters">0</p>
+                    <span>Saved centers</span>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Pricing Records</h3>
+                    <p id="overviewRecords">0</p>
+                    <span>Stored pricing entries</span>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Scraping Runs</h3>
+                    <p id="overviewRuns">0</p>
+                    <span>Completed runs</span>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Price Changes</h3>
+                    <p id="overviewChanges">0</p>
+                    <span>Detected changes</span>
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>Recent Scraping Activity</h3>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Run ID</th>
+                                <th>Started At</th>
+                                <th>Websites</th>
+                                <th>Successful</th>
+                                <th>Failed</th>
+                                <th>Records</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="recentActivity">
+
+                            <tr>
+                                <td colspan="6">
+                                    No scraping activity available yet.
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+         3. PRICE COMPARISON
+    ====================================== -->
+
+        <section id="comparison" class="dashboard-section">
+
+            <div class="section-heading">
+
+                <p class="eyebrow">PRICE TRANSPARENCY</p>
+
+                <h2>Medical Price Comparison</h2>
+
+                <p>
+                    Compare available imaging prices across different centers.
+                </p>
+
+            </div>
+
+            <div class="card">
+
+                <h3>Center-wise Price Comparison</h3>
+
+                <div id="comparisonResults">
+                    Price comparison will appear after pricing data is collected.
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+         4. LOCATIONS
+    ====================================== -->
+
+        <section id="locations" class="dashboard-section">
+
+            <div class="section-heading">
+
+                <p class="eyebrow">GEOGRAPHIC COVERAGE</p>
+
+                <h2>US Imaging Center Locations</h2>
+
+                <p>
+                    View verified city, state and ZIP information
+                    extracted from available sources.
+                </p>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>Verified Imaging Center Locations</h3>
+
+                <p class="help-text">
+                    Location information will appear after scraping.
+                </p>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Imaging Center</th>
+                                <th>Address</th>
+                                <th>City</th>
+                                <th>State</th>
+                                <th>ZIP</th>
+                                <th>Verification</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="locationResults">
+
+                            <tr>
+                                <td colspan="6">
+                                    No verified locations available yet.
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>Centers by US State</h3>
+
+                <div id="stateDistribution">
+                    State distribution will appear after location data is collected.
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+         5. PRICE HISTORY
+    ====================================== -->
+
+        <section id="history" class="dashboard-section">
+
+            <div class="section-heading">
+
+                <p class="eyebrow">HISTORICAL MONITORING</p>
+
+                <h2>Price History and Change Tracking</h2>
+
+                <p>
+                    Track changes between successive successful scraping runs.
+                </p>
+
+            </div>
+
+
+            <div class="summary-grid">
+
+                <div class="summary-card">
+                    <h3>Price Increases</h3>
+                    <p id="priceIncreases">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Price Decreases</h3>
+                    <p id="priceDecreases">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Changed Ranges</h3>
+                    <p id="changedRanges">0</p>
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>Detected Price Changes</h3>
+
+                <div id="historyResults">
+                    Price history will appear after successful scraping runs.
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+         6. ANALYTICS
+    ====================================== -->
+
+        <section id="analytics" class="dashboard-section">
+
+            <div class="section-heading">
+
+                <p class="eyebrow">DATA INSIGHTS</p>
+
+                <h2>Pricing Analytics</h2>
+
+                <p>
+                    Analyze pricing trends and modality-wise information.
+                </p>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>Modality-wise Price Analytics</h3>
+
+                <div id="modalityAnalytics">
+                    Analytics will appear after pricing records are collected.
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>Pricing Statistics</h3>
+
+                <div id="pricingStatistics">
+                    No analytics available yet.
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+         7. DATA QUALITY
+    ====================================== -->
+
+        <section id="quality" class="dashboard-section">
+
+            <div class="section-heading">
+
+                <p class="eyebrow">DATA RELIABILITY</p>
+
+                <h2>Data Quality Checker</h2>
+
+                <p>
+                    Identify duplicates, missing information and suspicious
+                    pricing entries.
+                </p>
+
+            </div>
+
+
+            <div class="summary-grid">
+
+                <div class="summary-card">
+                    <h3>Checked Records</h3>
+                    <p id="checkedRecords">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Quality Issues</h3>
+                    <p id="qualityIssues">0</p>
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>Detected Data Issues</h3>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Record Number</th>
+                                <th>Issue</th>
+                                <th>Severity</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="qualityResults">
+
+                            <tr>
+                                <td colspan="3">
+                                    Run a quality check to view results.
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+         FOOTER
+    ====================================== -->
+
+        <footer class="footer">
+
+            <h3>Medical Pricing Intelligence Dashboard</h3>
+
+            <p>
+                A public-data research and healthcare price transparency project.
+            </p>
+
+            <p>
+                Pricing and location information is subject to source availability
+                and verification. This dashboard does not provide medical advice.
+            </p>
+
+            <span>
+                Medical Pricing Intelligence Dashboard
+            </span>
+
+        </footer>
+
+    </div>
+
+</body>
+
+</html>
